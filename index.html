@@ -129,6 +129,13 @@ aside.vid h3{margin:4px 0 4px;font-size:16px}
 .opt:hover{border-color:var(--lagoon)}
 .opt.on{background:var(--orange);border-color:var(--orange);color:#fff}
 .err{color:var(--orange2);font-size:14px;font-weight:600;margin:16px 0 0}
+.mob{display:none}
+@media(max-width:760px){
+  .deck{position:sticky;top:calc(6px + env(safe-area-inset-top,0px));max-height:36vh;z-index:6;padding:12px}
+  .deck .chip{padding:8px 10px;font-size:13px}
+  .mob{display:inline}
+  .groups{grid-template-columns:1fr}
+}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--lagoon-d);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
 </style>
@@ -221,7 +228,7 @@ aside.vid h3{margin:4px 0 4px;font-size:16px}
     <div class="bar"><div id="prog"></div></div>
     <div class="board">
       <div class="card-panel deck">
-        <p class="hint"><b id="left">24</b> cards left to sort</p>
+        <p class="hint"><b id="left">24</b> cards left to sort<span class="mob">. Tap a card, then tap a group below.</span></p>
         <div class="zone" id="deck" data-zone="deck"></div>
       </div>
       <div>
