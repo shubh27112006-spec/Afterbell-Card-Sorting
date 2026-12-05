@@ -245,6 +245,7 @@ aside.vid h3{margin:4px 0 4px;font-size:16px}
       <select id="q1"></select>
       <label for="q2">Is anything missing from the cards? What would you add?</label>
       <textarea id="q2" rows="4" placeholder="Optional"></textarea>
+      <p class="hint hide" id="sendnote">When you press Finish, your answers, including your name and the details from the About you page, are emailed to the Afterbell research team.</p>
       <div class="row"><button class="btn ghost" id="back">← Back to sorting</button><button class="btn" id="submit">Finish</button></div>
     </div>
   </section>
@@ -255,7 +256,8 @@ aside.vid h3{margin:4px 0 4px;font-size:16px}
       <div class="eyebrow">Step 5 of 5</div>
       <div class="hero"><span class="mas big" data-mood="cheer"></span><div class="bubble">Ding says thanks! Please save your result below and send it to the team.</div></div>
       <h1>Thank you.</h1>
-      <p>Here is how you grouped the cards. Please save your result and send the file back to the Afterbell team.</p>
+      <p>Here is how you grouped the cards. Your answers are sent to the Afterbell team automatically. You can also save a copy for yourself below.</p>
+      <p class="hint" id="sendstat" role="status"></p>
       <div class="row">
         <button class="btn" id="dlcsv">Download CSV</button>
         <button class="btn ghost" id="dljson">Download JSON</button>
@@ -271,6 +273,11 @@ aside.vid h3{margin:4px 0 4px;font-size:16px}
 <div class="toast hide" id="toast"></div>
 
 <script>
+// ===== EMAIL SETTINGS =====
+// Paste your free Web3Forms access key between the quotes (see web3forms.com).
+// Leave it empty and the page falls back to the download buttons.
+const CONFIG={web3formsKey:'359927d8-a6ef-4df7-829b-ac9321033d2a'};
+// ==========================
 const CARDS=[
 ["Behaviour","Taking one more trade to win back a loss"],
 ["Behaviour","Moving my stop-loss after I have entered"],
@@ -378,7 +385,7 @@ $("submit").onclick=()=>{state.q1=$("q1").value;state.q2=$("q2").value.trim();sa
   const s=$("sum");s.innerHTML="";
   results().forEach(r=>{const b=document.createElement("div");b.className="group";const h=document.createElement("h3");h.textContent=r.group;
     const u=document.createElement("ul");r.cards.forEach(c=>{const l=document.createElement("li");l.textContent=c;u.appendChild(l)});b.append(h,u);s.appendChild(b)});
-  show(5)};
+  show(5);sendResults()};
 $("dlcsv").onclick=()=>dl("afterbell-card-sort.csv",csv());
 $("dljson").onclick=()=>dl("afterbell-card-sort.json",json());
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(json());toast("Result copied")}catch(e){toast("Copy not available. Use Download.")}};
@@ -480,6 +487,33 @@ $('anext').onclick=()=>{
   if(miss)return;
   state.exp=state.profile.exp||'';save();show(3);render()};
 $('aback').onclick=()=>show(1);
+async function sendResults(){
+  const el=$('sendstat');
+  if(!CONFIG.web3formsKey){el.textContent='Please use Download CSV below and send the file to the team.';return}
+  el.textContent='Sending your answers…';
+  const P=state.profile||{},top=(state.groups.find(g=>g.id===state.q1)||{}).name||'';
+  const body={
+    access_key:CONFIG.web3formsKey,
+    subject:'Afterbell card sort: '+(state.name||'Anonymous')+(state.sentOnce?' (updated)':''),
+    from_name:'Afterbell Card Sort',
+    participant:state.name||'',
+    age_group:P.age||'',occupation:P.occ||'',location:P.city||'',experience:P.exp||'',
+    instruments:(P.what||[]).join(', '),who_decides:P.who||'',revenge_after_loss:P.loss||'',
+    groups:results().map(r=>r.group+': '+r.cards.join(' | ')).join('\n\n'),
+    most_important_group:top,missing_cards:state.q2||'',
+    full_result_json:json()
+  };
+  try{
+    const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!d.success)throw 0;
+    state.sentOnce=true;save();
+    el.textContent='Your answers were sent to the team. Thank you!';
+  }catch(e){
+    el.textContent='We could not send your answers automatically. Please use Download CSV below and send the file to the team.';
+  }
+}
+$('sendnote').classList.toggle('hide',!CONFIG.web3formsKey);
 load();buildAbout();
 </script>
 </body>
