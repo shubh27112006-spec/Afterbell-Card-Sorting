@@ -136,6 +136,7 @@ aside.vid h3{margin:4px 0 4px;font-size:16px}
   .mob{display:inline}
   .groups{grid-template-columns:1fr}
 }
+@media(max-width:760px){.deck .chip{padding:14px 12px;font-size:15px}.deck{max-height:none}#deck:empty::before{content:'All cards sorted. Name your groups, then press Continue.';color:var(--muted);font-size:13px}}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--lagoon-d);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
 </style>
@@ -228,7 +229,7 @@ aside.vid h3{margin:4px 0 4px;font-size:16px}
     <div class="bar"><div id="prog"></div></div>
     <div class="board">
       <div class="card-panel deck">
-        <p class="hint"><b id="left">24</b> cards left to sort<span class="mob">. Tap a card, then tap a group below.</span></p>
+        <p class="hint"><b id="left">24</b> cards left to sort<span class="mob">. Tap a group below to put this card in it. Tap the card to skip it. Tap a sorted card to take it back.</span></p>
         <div class="zone" id="deck" data-zone="deck"></div>
       </div>
       <div>
@@ -320,10 +321,16 @@ function toast(t){const e=$("toast");e.textContent=t;e.classList.remove("hide");
 function show(n){["s1","sa","s2","s3","s4"].forEach((s,i)=>$(s).classList.toggle("hide",i+1!==n));
   [...$("steps").children].forEach((b,i)=>b.classList.toggle("on",i+1===n));$("mf").classList.toggle("hide",n!==3);window.scrollTo(0,0)}
 let sel=null;
+const isMob=()=>matchMedia('(max-width:760px)').matches;
 function chip(i){const c=document.createElement("div");c.className="chip"+(sel===i?" sel":"");c.draggable=true;c.dataset.i=i;
   const sm=document.createElement("small");sm.textContent=CARDS[i][0];c.appendChild(sm);c.appendChild(document.createTextNode(CARDS[i][1]));
   c.addEventListener("dragstart",e=>{e.dataTransfer.setData("text/plain",String(i));sel=null});
-  c.addEventListener("click",()=>{sel=(sel===i?null:i);render()});return c}
+  c.addEventListener("click",()=>{
+    if(isMob()){
+      if(i in state.placed){delete state.placed[i];sel=i;save();render();return}
+      const lf=CARDS.map((_,k)=>k).filter(k=>!(k in state.placed));
+      sel=lf[(lf.indexOf(i)+1)%lf.length];render();return}
+    sel=(sel===i?null:i);render()});return c}
 function place(i,z){if(z==="deck")delete state.placed[i];else state.placed[i]=z;sel=null;save();render()}
 function zone(el,id){el.dataset.zone=id;
   el.addEventListener("dragover",e=>{e.preventDefault();e.dataTransfer.dropEffect="move";el.classList.add("over")});
@@ -332,7 +339,9 @@ function zone(el,id){el.dataset.zone=id;
   el.addEventListener("click",e=>{if(sel!==null&&!e.target.closest(".chip,input,button"))place(sel,id)})}
 function render(){
   const deck=$("deck");deck.innerHTML="";
-  CARDS.forEach((_,i)=>{if(!(i in state.placed))deck.appendChild(chip(i))});
+  const left=CARDS.map((_,k)=>k).filter(k=>!(k in state.placed));
+  if(isMob()){if(left.length){if(sel===null||!left.includes(sel))sel=left[0];deck.appendChild(chip(sel))}else sel=null}
+  else left.forEach(i=>deck.appendChild(chip(i)));
   const g=$("groups");g.innerHTML="";
   state.groups.forEach(gr=>{
     const box=document.createElement("div");box.className="group";
